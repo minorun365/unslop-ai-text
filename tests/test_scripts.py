@@ -87,6 +87,13 @@ class SecondModel(unittest.TestCase):
         part = '長い本文が続きます。' * 10 + '\n\n```markdown\n# 例\n```\n\n終わり'
         self.assertEqual(second_model.body_of(part), (part + '\n', False))
 
+    def test_fence(self):
+        self.assertEqual(second_model.fence_for('本文だけの文章'), '```')
+        for text, fence in (('# 題\n\n```bash\nls\n```\n\n終わり', '````'), ('- 手順\n  ```bash\n  ls\n  ```', '````'), ('````md\n```\nx\n```\n````', '`````')):
+            with self.subTest(text):
+                self.assertEqual(second_model.fence_for(text), fence)
+                self.assertEqual(second_model.body_of(f'{fence}markdown\n{text}\n{fence}'), (text + '\n', True))
+
 
 if __name__ == '__main__':
     unittest.main()

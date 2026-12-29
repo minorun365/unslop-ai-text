@@ -30,11 +30,17 @@ PROMPT = """あなたは日本語の編集者です。このあとに載せる�
 {smells}
 
 答え方
-- 書き直した文章の全体を、```markdown で始まるコードブロック1つに入れる。前後に説明を書かない。
+- 書き直した文章の全体を、{fence}markdown の行で始まり {fence} の行で終わるコードブロック1つに入れる。前後に説明を書かない。{note}
 
 ここから文章
 {text}
 """
+
+
+def fence_for(text):
+    """文章の中のコードブロックより1つ多いバッククォート。同じ数だと、答えのコードブロックが途中で終わる。"""
+    runs = [len(m) for m in re.findall(r'^[ \t>]*(`{3,})', text, re.M)]
+    return '`' * (max(runs) + 1 if runs else 3)
 
 
 def make(a):
@@ -42,7 +48,9 @@ def make(a):
     smells = '\n'.join(f"- {p['name']}。例「{p['hit'].rstrip('。')}」" for p in items if p['level'] == '直す')
     keep = ''.join(f'- {k}\n' for k in a.keep)
     text = pathlib.Path(a.src).read_text(encoding='utf-8')
-    prompt = PROMPT.format(kind=a.kind, keep=keep, smells=smells, text=text)
+    fence = fence_for(text)
+    note = '' if len(fence) == 3 else f'文章の中にもコードブロックがあるので、外側の囲みは必ずバッククォート{len(fence)}つにする。'
+    prompt = PROMPT.format(kind=a.kind, keep=keep, smells=smells, text=text, fence=fence, note=note)
     pathlib.Path(a.out).write_text(prompt, encoding='utf-8')
     print(f'{a.out} に依頼文を書きました（{len(prompt)}字）')
 
