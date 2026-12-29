@@ -6,7 +6,7 @@
 
 「直す」が1件でもあれば終了コード 1 を返す。「確認」は表示だけで、終了コードには影響しない。
 言い回しの一覧は同じフォルダの patterns.json にある。自分用の項目は
-~/.claude/unslop-ai-text-patterns.json に同じ形で書くと、一緒に調べる。
+~/.config/unslop-ai-text/patterns.json に同じ形で書くと、一緒に調べる。
 
   --allow   文章の主題に必要な語を、検査の対象から外す（例: --allow 近道,生命線）
   --quoted  かぎかっこの中も調べる（通常は、引用や語の説明とみなして外す）
@@ -21,7 +21,7 @@ import sys
 import unicodedata
 
 PATTERNS = pathlib.Path(__file__).with_name('patterns.json')
-MINE = pathlib.Path.home() / '.claude/unslop-ai-text-patterns.json'
+MINE = pathlib.Path.home() / '.config/unslop-ai-text/patterns.json'
 EMOJI = re.compile('[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]')
 FOREIGN = re.compile('[\uAC00-\uD7A3\u1100-\u11FF\u0400-\u04FF]')
 PARA_MAX = 220      # 段落の長さの目安（字）

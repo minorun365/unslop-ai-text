@@ -8,10 +8,10 @@
 
 ## 依頼文を作る
 
-元の文章があるフォルダとは別に作業用のフォルダを作り、依頼文、答え、案はそこへ保存します。スクリプトは、このスキルのフォルダにあるものを使います。
+元の文章があるフォルダとは別に作業用のフォルダを作り、依頼文、答え、案はそこへ保存します。`$S` には、`SKILL.md` と同じフォルダにある `scripts/` の絶対パスを入れておきます。
 
 ```bash
-python3 ~/.claude/skills/unslop-ai-text/scripts/second_model.py make 文章.md 依頼文.txt --kind "社内向けのお知らせ"
+python3 "$S"/second_model.py make 文章.md 依頼文.txt --kind "社内向けのお知らせ"
 ```
 
 固有の名前や、変えてほしくない言い方があれば `--keep` で足します。
@@ -38,8 +38,8 @@ agy -p "$(cat 依頼文.txt)" > 答え.txt
 ## 答えを照合する
 
 ```bash
-python3 ~/.claude/skills/unslop-ai-text/scripts/second_model.py unwrap 答え.txt 案.md
-python3 ~/.claude/skills/unslop-ai-text/scripts/compare.py 文章.md 案.md --diff
+python3 "$S"/second_model.py unwrap 答え.txt 案.md
+python3 "$S"/compare.py 文章.md 案.md --diff
 ```
 
 照合で出た違いは、案の側の間違いとして扱います。次に言い回しの違いを頭から読み、元より自然で、意味が同じものだけを元の文章へ書き写します。

@@ -20,15 +20,17 @@ AI が書いた文章を同じ AI が直すと、同じ癖が残ることがあ�
 7. 頭から通して読む。初めて読む人が一度で分からない文を直す。
 8. 直す前と後を並べて書き手に見せ、採用するかを決めてもらう。文章が3割より多く減ったときは、何を消したかも伝える。
 
+スクリプトは、この SKILL.md と同じフォルダの `scripts/` にある。`S` には `scripts/` の絶対パスを入れ、コマンドを分けて実行するときは毎回指定する。検査は「直す」が、照合は違いが1件でもあると、終了コード 1 を返す。
+
 ```bash
-S=~/.claude/skills/unslop-ai-text/scripts
-python3 $S/check_text.py 文章.md                       # 2 と 6：言い回しと形の検査
-python3 $S/second_model.py make 文章.md 依頼文.txt --kind "社内向けのお知らせ"   # 3：別の AI への依頼文
-python3 $S/second_model.py unwrap 答え.txt 案.md        # 4：答えから本文だけを取り出す
-python3 $S/compare.py 文章.md 案.md --diff              # 4 と 6：照合と差分
+S="SKILL.md のあるフォルダ/scripts"
+python3 "$S"/check_text.py 文章.md                       # 2 と 6：言い回しと形の検査
+python3 "$S"/second_model.py make 文章.md 依頼文.txt --kind "社内向けのお知らせ"   # 3：別の AI への依頼文
+python3 "$S"/second_model.py unwrap 答え.txt 案.md        # 4：答えから本文だけを取り出す
+python3 "$S"/compare.py 文章.md 案.md --diff              # 4 と 6：照合と差分
 ```
 
-スクリプトは Python 3 だけで動く。スキルを別の場所に入れたときは、1行目をそのフォルダに変える。文章は Markdown かテキストのファイルにして渡す。
+スクリプトは Python 3 だけで動く。文章は Markdown かテキストのファイルにして渡す。
 
 ## 直すかどうかの判断
 
@@ -49,6 +51,6 @@ python3 $S/compare.py 文章.md 案.md --diff              # 4 と 6：照合と
 
 ## 検査の項目を足す
 
-書き手から「この言い方も直したい」と言われたら、`~/.claude/unslop-ai-text-patterns.json` に1件足す。無ければ `{"patterns": []}` から作る。ここに書いた項目は、スキルを更新しても消えない。
+書き手から「この言い方も直したい」と言われたら、`~/.config/unslop-ai-text/patterns.json` に1件足す。無ければフォルダごと、`{"patterns": []}` から作る。ここに書いた項目は、スキルを更新しても消えない。
 
-書き方は `scripts/patterns.json` と同じで、当たる例（hit）と当たらない例（ok）も書く。足したら `python3 $S/check_text.py --self-test` を実行し、間違いが0件になるのを確認する。
+書き方は `scripts/patterns.json` と同じで、当たる例（hit）と当たらない例（ok）も書く。足したら `python3 "$S"/check_text.py --self-test` を実行し、間違いが0件になるのを確認する。
