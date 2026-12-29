@@ -1,0 +1,8 @@
+unslop-ai-text
+Copyright 2026 Minoru Onda
+
+skills/unslop-ai-text/scripts/patterns.json の「AIの和製の言い回し」と「Git用語の和訳」は、次のソフトウェアの辞書を参考に、語を選んで書き直したものです。
+
+nihongo (https://github.com/AnIT012/nihongo)
+Copyright (c) 2026 AnIT012
+MIT License（全文は licenses/nihongo-LICENSE.txt）
