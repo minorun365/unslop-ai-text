@@ -2,6 +2,9 @@ import json
 import pathlib
 import re
 import sys
+import subprocess
+import tempfile
+import os
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -49,6 +52,70 @@ class CheckText(unittest.TestCase):
     def test_bold(self):
         self.assertTrue(check_text.broken_bold('これは**「苗」**です'))
         self.assertFalse(check_text.broken_bold('これは「**苗**」です'))
+
+    def test_table_placeholders(self):
+        plain = '| 鉢 | 収穫 |\n| --- | --- |\n| 1 | ― |\n| 2 | — |'
+        self.assertEqual(self.rows(plain), [])
+        self.assertEqual(self.rows(plain, profile='sns'), [])
+        # 別のセルや表以外の文章のダッシュは残す。
+        mixed = plain + '\n| 3 | 朝―葉が乾くからです。 |\n\n水やり―朝にします。'
+        self.assertEqual([row[0] for row in self.rows(mixed) if 'ダッシュ' in row[2]], [5, 7])
+        # 見た目がセル風でも、表の区切り行がなければ除外しない。
+        self.assertTrue(self.rows('| 鉢 | ― |'))
+        # 前後のパイプなし、エスケープ、コード内のパイプ。
+        escaped = '鉢 | 収穫 | メモ\n--- | :---: | ---\n1\\|2 | ― | `a|b`'
+        self.assertEqual(self.rows(escaped), [])
+        self.assertTrue(self.rows('鉢 | 収穫\n--- | ---\n1 | ― でした'))
+
+    def test_sns_profile(self):
+        text = '・朝に水をやる。\nこの方法でよいでしょうか。\n劇的に増えた。'
+        standard = self.rows(text)
+        self.assertEqual(sum(r[1] == '直す' for r in standard), 3)
+        sns = self.rows(text, profile='sns')
+        self.assertEqual(sum(r[1] == '直す' for r in sns), 1)
+        self.assertTrue(any('劇的に' in r[2] for r in sns))
+        self.assertEqual(self.rows(text, profile='markdown'), standard)
+        self.assertEqual(self.rows(text, profile='sns', ignore_rules=['exaggerated-adverb']),
+                         [r for r in sns if r[1] != '直す'])
+
+    def test_ignore_rule(self):
+        text = '・朝に水をやる。\nこの方法でよいでしょうか。\n劇的に増えた。'
+        ignored = self.rows(text, ignore_rules=['bullet-dot', 'question-without-mark'])
+        self.assertEqual(sum(r[1] == '直す' for r in ignored), 1)
+        self.assertTrue(any('劇的に' in r[2] for r in ignored))
+        self.assertFalse([r for r in self.rows(text, ignore_rules=['bullet-dot', 'question-without-mark'], allow=['劇的に']) if r[1] == '直す'])
+        self.assertTrue(self.rows('・朝に水をやる。', allow=['・']))  # 既存の語の除外はそのまま
+
+    def test_cli(self):
+        with tempfile.TemporaryDirectory() as home:
+            path = pathlib.Path(home) / 'post.txt'
+            path.write_text('・朝に水をやる。\nこの方法でよいでしょうか。', encoding='utf-8')
+            env = dict(os.environ, HOME=home, USERPROFILE=home)
+            def run(*args):
+                return subprocess.run([sys.executable, str(SCRIPTS / 'check_text.py'), *args],
+                                      env=env, capture_output=True, text=True)
+            self.assertEqual(run(str(path)).returncode, 1)
+            self.assertEqual(run(str(path), '--profile', 'sns').returncode, 0)
+            self.assertEqual(run(str(path), '--ignore-rule', 'bullet-dot,question-without-mark').returncode, 0)
+            result = run(str(path), '--ignore-rule', 'not-a-rule')
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('not-a-rule', result.stderr)
+            result = run('--list-rules')
+            self.assertEqual(result.returncode, 0)
+            self.assertIn('bullet-dot', result.stdout)
+            self.assertIn('question-without-mark', result.stdout)
+
+    def test_legacy_custom_pattern(self):
+        # これまでの設定ファイルには ID がない。名前を固定の識別子として扱う。
+        p = {'name': '自分用の検査', 'level': '直す', 'pattern': '水やり', 'fix': '確認する'}
+        rid = check_text.rule_id(p)
+        self.assertEqual(rid, 'custom:自分用の検査')
+        patterns = [(rid, p['name'], p['level'], re.compile(p['pattern']), p['fix'])]
+        self.assertIn(rid, check_text.rule_catalog(patterns))
+        self.assertTrue(check_text.check('水やり', patterns))
+        self.assertEqual(check_text.check('水やり', patterns, ignore_rules=[rid]), [])
+        with self.assertRaises(ValueError):
+            check_text.rule_catalog(patterns + patterns)
 
 
 class Compare(unittest.TestCase):
